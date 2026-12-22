@@ -14,4 +14,10 @@ Vervang de wijnen in `wines.js` (de array `WINES`, plus eventueel `SHOP` en `REG
 
 De interface is beschikbaar in het Nederlands, Frans, Engels, Spaans en Duits (`?lang=`).
 
+## Voorbeeldwijnen
+
+Het voorbeeldassortiment bestaat uit 150 echte wijnen met indicatieve prijzen, nagekeken op een online wijnwinkel op 22 december 2026. Per prijscategorie toont de quiz vijf wijnen: eerst de wijnen die op alle antwoorden passen, daarna (duidelijk gelabeld) de dichtstbijzijnde alternatieven. In de echte versie verschijnt het assortiment van de eigen winkel.
+
+Alles is aan te passen: vragen, antwoorden, wijnen en andere dranken, prijscategorieën, talen en stijl.
+
 © 2026 Egbert Meseure. All rights reserved.

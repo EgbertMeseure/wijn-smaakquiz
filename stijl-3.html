@@ -3,6 +3,7 @@
 <html lang="nl-BE">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smaakquiz — Uw Wijnhuis · Klassiek & warm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -213,6 +214,10 @@ footer .copy{margin-top:8px;font-size:12px;opacity:.9}
 @media (max-width:700px){
   .tiers{grid-template-columns:1fr}
 }
+.note-ex,.adapt-note{max-width:52em;font-size:14px;line-height:1.5;margin:6px 0 14px;opacity:.85}
+.adapt-note{font-style:italic}
+.rc.is-alt .m{background:transparent!important;color:inherit!important;border:1px dashed currentColor}
+.rc.is-alt .why{opacity:.8}
 </style>
 </head>
 <body data-i18n-title="meta.title.style3">
@@ -316,6 +321,8 @@ footer .copy{margin-top:8px;font-size:12px;opacity:.9}
         <span class="stepn">Jouw selectie</span>
         <h2 data-i18n="q.result.h">Deze wijnen passen bij jou</h2>
         <p class="hint" id="rhint" data-i18n="q.result.hint">Op basis van je antwoorden, verdeeld over vier prijscategorieën. De prijzen en deze categorieën zijn voorbeelden — u past ze aan naar uw assortiment.</p>
+        <p class="note-ex" data-i18n="note.example">Dit zijn echte voorbeeldwijnen met indicatieve prijzen uit een online wijnwinkel. In de echte versie verschijnt het assortiment van uw eigen winkel.</p>
+        <p class="adapt-note" data-i18n="note.adapt">Alles is aan te passen: vragen, antwoorden, wijnen en andere dranken, prijscategorieën, talen en stijl.</p>
         <div class="tiers" id="res"></div>
       </div>
       <div class="step" data-s="order">

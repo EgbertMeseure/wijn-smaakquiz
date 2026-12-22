@@ -6,13 +6,30 @@ if (/(?:^|[?&])shot=full(?:&|$)/.test(location.search)) document.documentElement
 const COLOR_NAME = { rood: 'Rood', wit: 'Wit', rose: 'Rosé', bubbels: 'Bubbels', zoet: 'Zoet' };
 const FOOD_NAME = { vis: 'vis', vlees: 'vlees', wild: 'wild', kaas: 'kaas', veg: 'vegetarisch', dessert: 'dessert' };
 
-function wineName(w) { return t('wine.' + w.id + '.name'); }
-function wineDesc(w) {
-  const d = t('wine.' + w.id + '.desc');
-  const tail = t('wine.replace');
-  return tail ? d + ' ' + tail : d;
+function wineName(w) {
+  const k = 'wine.' + w.id + '.name';
+  const v = t(k);
+  return v === k ? w.name : v;
 }
-function wineArea(w) { return w.areaKey ? t(w.areaKey) : w.region; }
+
+/* Korte eigen omschrijving, opgebouwd uit het smaakprofiel (geen tekst van een webshop). */
+function wineDesc(w) {
+  const k = 'wine.' + w.id + '.desc';
+  const v = t(k);
+  if (v !== k) {
+    const tail = t('wine.replace');
+    return tail ? v + ' ' + tail : v;
+  }
+  const parts = [];
+  parts.push(t(w.body >= .65 ? 'desc.full' : w.body <= .35 ? 'desc.light' : 'desc.medium'));
+  if (w.sweet >= .5) parts.push(t('desc.sweet'));
+  else if (w.round <= .35) parts.push(t('desc.fresh'));
+  else if (w.round >= .65) parts.push(t('desc.round'));
+  parts.push(t(w.earthy >= .6 ? 'desc.earthy' : 'desc.fruity'));
+  const s = parts.join(', ');
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
+function wineArea(w) { return [w.region, w.country ? t('country.' + w.country) : ''].filter(Boolean).join(' · '); }
 
 function tasteLabels() {
   const out = [];
@@ -329,30 +346,57 @@ function wineCard(x, maxInTier) {
   const ex = x.w.example ? '<span class="ex">' + t('label.exampleWine') + '</span>' : '';
   const producer = (!x.w.example || (x.w.producer && x.w.producer.toLowerCase() !== 'voorbeeldwijn'))
     ? `<b>${x.w.producer}</b> · ` : '';
-  return `<div class="rc">
-    <span class="m">${t('label.match', { pct: pct })}</span>
+  const badge = x.exact === false
+    ? `<span class="m alt-m">${t('label.alt')}</span>`
+    : `<span class="m">${t('label.match', { pct: pct })}</span>`;
+  return `<div class="rc${x.exact === false ? ' is-alt' : ''}" data-exact="${x.exact === false ? 0 : 1}">
+    ${badge}
     <div class="pic">${bottle(x.w)}</div>
     <h3>${wineName(x.w)}</h3>
     <div class="pr">${ex}${producer}${wineArea(x.w)} · ${x.w.grape} · ${t('opt.color.' + x.w.type)}</div>
     <div class="price">${formatPrice(x.w)}</div>
     <p>${wineDesc(x.w)}</p>
-    <div class="why">${why(x.w)}</div>
+    <div class="why">${x.exact === false ? t('label.altHint') : why(x.w)}</div>
   </div>`;
 }
 
+const PER_TIER = 5;
+
+/* Hoeveel van de gekozen filters een wijn haalt (voor dichtstbijzijnde alternatieven). */
+function relaxedHits(w, s) {
+  let n = 0;
+  if (!s.occ || (w.occ || []).includes(s.occ)) n++;
+  if (!s.food.length || s.food.some(f => (w.food || []).includes(f))) n++;
+  const cols = s.color.length && !s.color.includes('any') ? s.color : null;
+  if (!cols || cols.includes(w.type)) n += 2;
+  if (!s.region.length || s.region.includes(w.regionKey)) n++;
+  return n;
+}
+
+/* Per prijscategorie: eerst exacte matches, daarna aangevuld tot 5 met de dichtstbijzijnde alternatieven. */
+function tierPicks(s) {
+  const scored = WINES.map(w => ({ w, s: score(w), exact: hardMatch(w, s) }));
+  return (PRICE_TIERS || []).map(tier => {
+    const inT = scored.filter(x => inTier(x.w, tier));
+    const exact = inT.filter(x => x.exact).sort((a, b) => b.s - a.s);
+    const alts = inT.filter(x => !x.exact)
+      .map(x => Object.assign({}, x, { h: relaxedHits(x.w, s) }))
+      .sort((a, b) => (b.h - a.h) || (b.s - a.s));
+    const top = exact.slice(0, PER_TIER).concat(alts.slice(0, Math.max(0, PER_TIER - exact.length)));
+    return { tier, top, exactCount: exact.length };
+  });
+}
+
 function renderResult() {
-  const matched = WINES.filter(w => hardMatch(w, st)).map(w => ({ w, s: score(w) })).sort((a, b) => b.s - a.s);
   const picks = [];
-  const html = (PRICE_TIERS || []).map(tier => {
-    const list = matched.filter(x => inTier(x.w, tier));
-    const top = list.slice(0, 2);
+  const html = tierPicks(snapshot()).map(({ tier, top, exactCount }) => {
     top.forEach(x => picks.push(x.w));
-    const max = list[0] ? list[0].s : 1;
+    const max = top.length ? Math.max.apply(null, top.map(x => x.s)) : 1;
     const body = top.length
       ? top.map(x => wineCard(x, max)).join('')
       : '<p class="tier-empty">' + t('tier.empty') + '</p>';
-    const more = list.length > 2 ? `<p class="tier-more">${t('tier.more', { n: list.length })}</p>` : '';
-    return `<div class="tier">
+    const more = exactCount > PER_TIER ? `<p class="tier-more">${t('tier.more', { n: exactCount })}</p>` : '';
+    return `<div class="tier" data-tier="${tier.key}">
       <div class="tier-head"><h3>${t('tier.' + tier.key)}</h3><span>${t('tier.example')}</span></div>
       ${body}${more}
     </div>`;
